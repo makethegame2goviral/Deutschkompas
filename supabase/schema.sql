@@ -73,3 +73,33 @@ grant select, insert, update, delete on public.deutsch_profiles to authenticated
 grant select, insert, update, delete on public.deutsch_plans to authenticated;
 grant select, insert on public.deutsch_attempts to authenticated;
 grant select, insert, update, delete on public.deutsch_vocab to authenticated;
+
+-- Private media uploads for DeutschKompass. Each signed-in user can access
+-- only objects stored under their own auth user ID folder.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'deutschkompas-media',
+  'deutschkompas-media',
+  false,
+  52428800,
+  array['image/jpeg','image/png','image/gif','image/webp','video/mp4','video/quicktime','video/webm']
+)
+on conflict (id) do update set
+  public = false,
+  file_size_limit = 52428800,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists deutschkompas_media_select_own on storage.objects;
+create policy deutschkompas_media_select_own on storage.objects
+for select to authenticated
+using (bucket_id = 'deutschkompas-media' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+drop policy if exists deutschkompas_media_insert_own on storage.objects;
+create policy deutschkompas_media_insert_own on storage.objects
+for insert to authenticated
+with check (bucket_id = 'deutschkompas-media' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+drop policy if exists deutschkompas_media_delete_own on storage.objects;
+create policy deutschkompas_media_delete_own on storage.objects
+for delete to authenticated
+using (bucket_id = 'deutschkompas-media' and (storage.foldername(name))[1] = (select auth.uid())::text);
