@@ -91,7 +91,7 @@ h+='</div><div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:15px"><butt
 const MEDIA_BUCKET="deutschkompas-media";
 async function mediaPage(){
   $("main").innerHTML=head("Meine Medien","Lade Fotos und Videos hoch, damit du sie später hier ansehen und über einen zeitlich begrenzten Link teilen kannst.")+
-  '<div class="card media-upload"><h3>📤 Foto oder Video hochladen</h3><p class="muted">Unterstützt: JPG, PNG, GIF, WEBP sowie MP4, MOV und WEBM. Maximal 50 MB pro Datei.</p><label>Datei auswählen<input id="mediaFile" type="file" accept="image/*,video/mp4,video/quicktime,video/webm"></label><label>Beschreibung (optional)<input id="mediaCaption" maxlength="100" placeholder="z. B. Meine Deutschübung"></label><button class="btn" id="mediaUpload">Hochladen</button><p id="mediaStatus" class="muted" aria-live="polite"></p></div><div class="media-heading"><h2>Deine Uploads</h2><button class="btn secondary" id="refreshMedia">Aktualisieren</button></div><div id="mediaList" class="media-grid"><div class="empty">Medien werden geladen …</div></div>';
+  '<div class="card media-upload"><h3>📤 Foto oder Video hochladen</h3><p class="muted">Unterstützt: JPG, PNG, GIF, WEBP sowie MP4, MOV und WEBM. Maximal 50 MB pro Datei.</p><label>Datei auswählen<input id="mediaFile" type="file" accept="image/*,video/mp4,video/quicktime,video/webm"></label><button class="btn" id="mediaUpload">Hochladen</button><p id="mediaStatus" class="muted" aria-live="polite"></p></div><div class="media-heading"><h2>Deine Uploads</h2><button class="btn secondary" id="refreshMedia">Aktualisieren</button></div><div id="mediaList" class="media-grid"><div class="empty">Medien werden geladen …</div></div>';
   $("mediaUpload").onclick=uploadMedia;
   $("refreshMedia").onclick=loadMedia;
   await loadMedia();
@@ -107,9 +107,7 @@ async function uploadMedia(){
   try{
     const {error}=await db.storage.from(MEDIA_BUCKET).upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
     if(error)throw error;
-    const caption=$("mediaCaption").value.trim();
-    if(caption){await db.storage.from(MEDIA_BUCKET).update(path,file,{metadata:{caption}}).catch(()=>{});}
-    status.textContent="Upload erfolgreich!";$("mediaFile").value="";$("mediaCaption").value="";
+    status.textContent="Upload erfolgreich!";$("mediaFile").value="";
     await loadMedia();
   }catch(e){status.textContent="Upload fehlgeschlagen: "+(e.message||"Bitte versuche es erneut.");}
   finally{button.disabled=false}
