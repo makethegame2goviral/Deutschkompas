@@ -28,7 +28,7 @@ $("next").onclick=async()=>{if(step===0){answers.speaking_level=$("speak").value
 function enter(){$("onboarding").classList.add("hidden");$("app").classList.remove("hidden");$("userName").textContent=profile.username;$("levelLabel").textContent=profile.current_level+" → "+profile.target_level;$("planLabel").textContent=profile.daily_minutes+" Minuten pro Tag";$("levelBar").style.width=Math.min(95,12+attempts.length*5)+"%";draw()}
 $("nav").onclick=e=>{let b=e.target.closest("[data-page]");if(!b)return;page=b.dataset.page;draw()};
 function head(title,sub,button){return '<div class="head"><div><h1>'+title+'</h1><div class="muted">'+sub+'</div></div>'+(button||"")+'</div>'}
-function draw(){document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));if(page==="home")home();if(page==="plan")planPage();if(page==="tests")testsPage();if(page==="vocab")vocabPage();if(page==="progress")progressPage();if(page==="profile")profilePage()}
+function draw(){document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));if(page==="home")home();if(page==="plan")planPage();if(page==="tests")testsPage();if(page==="vocab")vocabPage();if(page==="progress")progressPage();if(page==="profile")profilePage();if(page==="media")mediaPage()}
 function home(){let avg=attempts.length?Math.round(attempts.reduce((s,a)=>s+ +a.score,0)/attempts.length):0;let blocks=(plan||makePlan(profile)).blocks;$("main").innerHTML=head("Guten Tag, "+esc(profile.username)+"! 👋","Heute machen wir einen kleinen Schritt nach vorn.",'<button class="btn" onclick="startTest(\'mixed\')">Test starten →</button>')+'<div class="grid stats">'+[['Dein Niveau',profile.current_level,"Ziel: "+profile.target_level],["Tägliches Ziel",profile.daily_minutes+" Min.","Dein Lernrhythmus"],["Abgeschlossene Tests",attempts.length,"Deine Ergebnisse"],["Durchschnitt",attempts.length?avg+"%":"—","Aus deinen Tests"]].map(a=>'<div class="card stat"><div class="cap">'+a[0]+'</div><div class="num">'+a[1]+'</div><small>'+a[2]+'</small></div>').join("")+'</div><div class="grid twocol" style="margin-top:17px"><div class="card"><h3>Dein Lernprogramm für heute</h3><small>Etwa '+profile.daily_minutes+' Minuten · Niveau '+profile.current_level+'</small>'+blocks.map((b,i)=>'<div class="task"><div class="taskicon">'+["📚","🧩","🎧","💬"][i]+'</div><div class="tasktext"><b>'+b[0]+'</b><small>'+b[2]+'</small></div><span class="pill">'+b[1]+' Min.</span></div>').join("")+'<button class="btn secondary" onclick="page=\'plan\';draw()">Lernplan ansehen</button></div><div class="card"><h3>Schnell üben</h3>'+[['✍️','Brief schreiben','writing'],['📖','Leseverstehen','reading'],['🎧','Hörverstehen','listening']].map(a=>'<div class="task"><div class="taskicon">'+a[0]+'</div><div class="tasktext"><b>'+a[1]+'</b><small>Prüfungsaufgabe</small></div><button class="btn secondary" onclick="startTest(\''+a[2]+'\')">Los</button></div>').join("")+'</div></div>'}
 function planPage(){let p=plan||makePlan(profile);$("main").innerHTML=head("Mein Lernplan","Ein klarer Wochenrhythmus, der zu deiner Zeit passt.",'<button class="btn secondary" onclick="newPlan()">Plan neu erstellen</button>')+'<div class="card"><span class="pill">PERSÖNLICHER PLAN</span><h2>'+p.daily_minutes+' Minuten täglich</h2><small>Niveau '+profile.current_level+' · Ziel '+profile.target_level+'</small><div class="grid stats" style="margin-top:17px">'+p.blocks.map(b=>'<div class="card"><b>'+b[0]+'</b><div class="num">'+b[1]+' Min.</div><small>'+b[2]+'</small></div>').join("")+'</div></div><div class="card" style="margin-top:16px"><h3>Deine Woche</h3>'+p.week.map((d,i)=>'<div class="task"><div class="taskicon">'+["🌱","🎧","📖","🧩","🗣️","📝","☀️"][i]+'</div>'+d+'</div>').join("")+'</div><div class="notice">Wenn ein Tag nicht klappt, ist das kein Problem. Mach einfach am nächsten Tag weiter.</div>'}
 async function newPlan(){plan=makePlan(profile);let r=await db.from("deutsch_plans").upsert({user_id:user.id,plan});if(r.error)msg(r.error.message);else{msg("Lernplan aktualisiert");planPage()}}
@@ -87,4 +87,52 @@ let pct=Math.round(score/max*100),elapsed=Math.round((Date.now()-t.start)/1000),
 function resultPage(r,t){page="tests";document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page==="tests"));let h='<div class="testbox"><div class="card result"><span class="pill">TEST ABGESCHLOSSEN</span><div class="score">'+r.score+'%</div><h2>'+(r.score>=90?"Sehr gut!":r.score>=70?"Gut gemacht!":r.score>=50?"Du bist auf dem Weg!":"Weiter üben – du schaffst das!")+'</h2><p class="muted">'+esc(t.title)+' · Niveau '+t.level+'</p><div class="bar"><i style="width:'+r.score+'%"></i></div><small>Bearbeitungszeit: '+Math.floor(r.elapsed/60)+' Min. '+r.elapsed%60+' Sek.</small></div><div class="card" style="margin-top:15px"><h3>Dein Feedback</h3>';
 r.feedback.forEach(f=>{h+='<div class="task"><div class="taskicon">'+({Schreiben:"✍️",Lesen:"📖",Hören:"🎧",Grammatik:"🧩",Wortschatz:"📚"}[f.part])+'</div><div class="tasktext"><b>'+f.part+'</b><small>'+(f.part==="Schreiben"?f.words+" Wörter":f.right+"/"+f.total+" richtige Antworten")+'</small></div>'+(f.part==="Schreiben"?"":'<span class="pill">'+Math.round(f.right/f.total*100)+'%</span>')+'</div>';(f.notes||[]).forEach(n=>h+='<div class="feedback">'+n+'</div>');(f.details||[]).filter(d=>d.selected!==d.correct).forEach(d=>h+='<div class="feedback"><b>Richtige Antwort:</b> '+esc(d.options[d.correct])+(d.why?" — "+esc(d.why):"")+'</div>');if(f.warning)h+='<small>'+f.warning+'</small>'});
 h+='</div><div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:15px"><button class="btn" id="retry">Diesen Test neu machen</button><button class="btn secondary" id="newTest">Neue Arbeit</button><button class="ghost" id="seeProgress">Fortschritt ansehen</button></div></div>';$("main").innerHTML=h;$("retry").onclick=()=>startTest(t.type);$("newTest").onclick=()=>startTest(t.type);$("seeProgress").onclick=()=>{page="progress";draw()}}
-db=createClient(URL,KEY);{(async()=>{let s=await db.auth.getSession();if(s.data.session){user=s.data.session.user;try{await load()}catch(e){msg(e.message)}}})();}
+
+const MEDIA_BUCKET="deutschkompas-media";
+async function mediaPage(){
+  $("main").innerHTML=head("Meine Medien","Lade Fotos und Videos hoch, damit du sie später hier ansehen und über einen zeitlich begrenzten Link teilen kannst.")+
+  '<div class="card media-upload"><h3>📤 Foto oder Video hochladen</h3><p class="muted">Unterstützt: JPG, PNG, GIF, WEBP sowie MP4, MOV und WEBM. Maximal 50 MB pro Datei.</p><label>Datei auswählen<input id="mediaFile" type="file" accept="image/*,video/mp4,video/quicktime,video/webm"></label><label>Beschreibung (optional)<input id="mediaCaption" maxlength="100" placeholder="z. B. Meine Deutschübung"></label><button class="btn" id="mediaUpload">Hochladen</button><p id="mediaStatus" class="muted" aria-live="polite"></p></div><div class="media-heading"><h2>Deine Uploads</h2><button class="btn secondary" id="refreshMedia">Aktualisieren</button></div><div id="mediaList" class="media-grid"><div class="empty">Medien werden geladen …</div></div>';
+  $("mediaUpload").onclick=uploadMedia;
+  $("refreshMedia").onclick=loadMedia;
+  await loadMedia();
+}
+async function uploadMedia(){
+  const file=$("mediaFile").files[0],status=$("mediaStatus"),button=$("mediaUpload");
+  if(!file){status.textContent="Bitte wähle zuerst ein Foto oder Video aus.";return}
+  if(file.size>50*1024*1024){status.textContent="Die Datei ist größer als 50 MB. Bitte wähle eine kleinere Datei.";return}
+  if(!(file.type.startsWith("image/")||["video/mp4","video/quicktime","video/webm"].includes(file.type))){status.textContent="Dieser Dateityp wird nicht unterstützt.";return}
+  button.disabled=true;status.textContent="Upload läuft …";
+  const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-90);
+  const path=user.id+"/"+Date.now()+"_"+safeName;
+  try{
+    const {error}=await db.storage.from(MEDIA_BUCKET).upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+    if(error)throw error;
+    const caption=$("mediaCaption").value.trim();
+    if(caption){await db.storage.from(MEDIA_BUCKET).update(path,file,{metadata:{caption}}).catch(()=>{});}
+    status.textContent="Upload erfolgreich!";$("mediaFile").value="";$("mediaCaption").value="";
+    await loadMedia();
+  }catch(e){status.textContent="Upload fehlgeschlagen: "+(e.message||"Bitte versuche es erneut.");}
+  finally{button.disabled=false}
+}
+async function loadMedia(){
+  const host=$("mediaList");if(!host||!user)return;
+  host.innerHTML='<div class="empty">Medien werden geladen …</div>';
+  const {data,error}=await db.storage.from(MEDIA_BUCKET).list(user.id,{limit:100,sortBy:{column:"created_at",order:"desc"}});
+  if(error){host.innerHTML='<div class="empty">Konnte Medien nicht laden: '+esc(error.message)+'</div>';return}
+  const files=(data||[]).filter(f=>f.name&&!f.name.startsWith("."));
+  if(!files.length){host.innerHTML='<div class="empty">Noch keine Uploads. Wähle oben ein Foto oder Video aus.</div>';return}
+  const items=await Promise.all(files.map(async f=>{
+    const path=user.id+"/"+f.name;
+    const {data:signed,error:signError}=await db.storage.from(MEDIA_BUCKET).createSignedUrl(path,3600);
+    return {file:f,path,url:signError?"":signed?.signedUrl||""};
+  }));
+  host.innerHTML=items.map((it,n)=>{
+    const type=it.file.metadata?.mimetype||"";
+    const isVideo=type.startsWith("video/")||/\.(mp4|mov|webm)$/i.test(it.file.name);
+    const media=it.url?(isVideo?'<video controls preload="metadata" playsinline src="'+esc(it.url)+'"></video>':'<img loading="lazy" src="'+esc(it.url)+'" alt="Dein hochgeladenes Foto">'):'<div class="media-fallback">Vorschau nicht verfügbar</div>';
+    return '<article class="card media-card">'+media+'<div class="media-meta"><b>'+esc(it.file.name.replace(/^\d+_/,""))+'</b><small>'+new Date(it.file.created_at||Date.now()).toLocaleString("de-DE")+'</small><div class="media-actions"><button class="btn secondary" data-share="'+n+'">Link kopieren</button><button class="ghost" data-delete="'+n+'">Löschen</button></div></div></article>';
+  }).join("");
+  host.querySelectorAll("[data-share]").forEach(b=>b.onclick=async()=>{const it=items[+b.dataset.share];if(!it.url){msg("Kein Link verfügbar.");return}try{await navigator.clipboard.writeText(it.url);msg("Privater Link kopiert. Er ist 1 Stunde gültig.")}catch(e){msg("Kopieren nicht möglich. Öffne den Upload und teile ihn direkt.")}});
+  host.querySelectorAll("[data-delete]").forEach(b=>b.onclick=async()=>{const it=items[+b.dataset.delete];if(!confirm("Diesen Upload wirklich löschen?"))return;const {error}=await db.storage.from(MEDIA_BUCKET).remove([it.path]);if(error)msg(error.message);else{msg("Upload gelöscht.");loadMedia()}});
+}
+\ndb=createClient(URL,KEY);{(async()=>{let s=await db.auth.getSession();if(s.data.session){user=s.data.session.user;try{await load()}catch(e){msg(e.message)}}})();}
