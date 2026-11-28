@@ -133,4 +133,5 @@ async function loadMedia(){
   host.querySelectorAll("[data-share]").forEach(b=>b.onclick=async()=>{const it=items[+b.dataset.share];if(!it.url){msg("Kein Link verfügbar.");return}try{await navigator.clipboard.writeText(it.url);msg("Privater Link kopiert. Er ist 1 Stunde gültig.")}catch(e){msg("Kopieren nicht möglich. Öffne den Upload und teile ihn direkt.")}});
   host.querySelectorAll("[data-delete]").forEach(b=>b.onclick=async()=>{const it=items[+b.dataset.delete];if(!confirm("Diesen Upload wirklich löschen?"))return;const {error}=await db.storage.from(MEDIA_BUCKET).remove([it.path]);if(error)msg(error.message);else{msg("Upload gelöscht.");loadMedia()}});
 }
-\ndb=createClient(URL,KEY);{(async()=>{let s=await db.auth.getSession();if(s.data.session){user=s.data.session.user;try{await load()}catch(e){msg(e.message)}}})();}
+
+db=createClient(URL,KEY);{(async()=>{let s=await db.auth.getSession();if(s.data.session){user=s.data.session.user;try{await load()}catch(e){msg(e.message)}}})();}
